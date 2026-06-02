@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>USGS NWIS Streamflow (D3) — Catalog Scaffold</title>
+
+    <!-- Leaflet 1.9.4 (unpkg) -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+
+    <style>
+      :root {
+        --topbar-h: 56px;
+        --sidebar-w: 420px;
+        --bg: #0b1020;
+        --panel: #111a33;
+        --text: #e9eefc;
+        --muted: #aab4d6;
+        --border: rgba(255, 255, 255, 0.12);
+        --accent: #7aa2ff;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      .topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--topbar-h);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(90deg, #0b1020, #121b3a);
+        z-index: 1000;
+      }
+
+      .topbar .brand {
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+
+      .topbar .hint {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(280px, var(--sidebar-w)) 1fr;
+        grid-template-rows: 1fr;
+        height: 100%;
+        padding-top: var(--topbar-h);
+      }
+
+      .sidebar {
+        border-right: 1px solid var(--border);
+        background: var(--panel);
+        overflow: auto;
+      }
+
+      .sidebar section {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sidebar h2 {
+        margin: 0 0 8px 0;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .sidebar p,
+      .sidebar li {
+        margin: 0;
+        line-height: 1.4;
+        color: var(--text);
+        font-size: 14px;
+      }
+
+      .sidebar ul {
+        margin: 8px 0 0 18px;
+        padding: 0;
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .main {
+        position: relative;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      #map {
+        height: calc(100vh - var(--topbar-h));
+        width: 100%;
+      }
+
+      a {
+        color: var(--accent);
+      }
+    </style>
+
+    <!-- Schema.org Dataset JSON-LD (required fields only; scaffold values) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "name": "USGS NWIS Streamflow (D3) — Florida gages (24h)",
+        "description": "Workshop catalog for USGS NWIS Instantaneous Values (IV) streamflow time series (D3). The page fetches a vendored 24-hour Florida multi-station snapshot, parses the nested timeSeries structure, filters no-data sentinels, and renders a Leaflet marker + sidebar list for each site.",
+        "url": "https://github.com/Keven1894/ucgis-agentloom-2026-workshop",
+        "license": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+        "creator": {
+          "@type": "Organization",
+          "name": "U.S. Geological Survey (USGS)"
+        },
+        "distribution": {
+          "@type": "DataDownload",
+          "contentUrl": "data/snapshots/d3-usgs-nwis-fl-stations-24h.json",
+          "encodingFormat": "application/json"
+        },
+        "dateModified": "2026-05-18"
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">D3 — USGS NWIS streamflow catalog (scaffold)</div>
+      <div class="hint">Leaflet map only; ingest + markers will be added in later phases.</div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <section data-catalog-role="title">
+          <h2>Title</h2>
+          <p>
+            USGS NWIS streamflow (Instantaneous Values) — Florida gages, loaded from the
+            vendored 24-hour multi-station snapshot.
+          </p>
+          <p style="margin-top: 8px; color: var(--muted)">
+            Sites rendered: <strong><span id="site-count">0</span></strong>
+          </p>
+          <div class="card" style="margin-top: 10px">
+            <h2 style="margin-top: 0">At a glance</h2>
+            <ul style="margin-left: 18px">
+              <li><strong>Where from</strong>: USGS NWIS Water Services (IV).</li>
+              <li>
+                <strong>What is it</strong>: recent streamflow time series for multiple Florida
+                gages.
+              </li>
+              <li>
+                <strong>Reuse</strong>: quick situational awareness + examples for building a
+                reusable NWIS parser.
+              </li>
+              <li>
+                <strong>On screen now</strong>: <span id="glance-sites">0</span> site marker(s)
+                from a 24-hour snapshot; latest non-missing value shown in popups.
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section data-catalog-role="provenance">
+          <h2>Provenance</h2>
+          <p>
+            This catalog shows data from the U.S. Geological Survey (USGS) National Water
+            Information System (NWIS) Instantaneous Values service. We use a vendored workshop
+            snapshot (<code>d3-usgs-nwis-fl-stations-24h.json</code>) so the page works offline
+            and remains reproducible.
+          </p>
+        </section>
+
+        <section data-catalog-role="acquisition">
+          <h2>Acquisition</h2>
+          <p>
+            Live pattern uses Water Services IV endpoint with <code>format=json</code>, a site id,
+            and a parameter code (e.g. <code>00060</code> for discharge). This page currently
+            fetches the vendored snapshot JSON via a relative path, and will later be extended
+            to fetch from the live URL.
+          </p>
+        </section>
+
+        <section data-catalog-role="data-shape">
+          <h2>Data shape</h2>
+          <p>
+            The snapshot contains one <em>time series</em> per gage site. Each series includes
+            the gage name + location (lat/lon), the measured parameter (streamflow), and a list
+            of timestamped values for the last 24 hours.
+          </p>
+        </section>
+
+        <section data-catalog-role="processing">
+          <h2>Processing</h2>
+          <p>
+            This page fetches the vendored JSON snapshot via a relative URL, parses site
+            metadata + the time-series array, converts measurement <code>value</code> strings to
+            numbers, and drops any measurements equal to the declared
+            <code>variable.noDataValue</code> sentinel (commonly <code>-999999</code>).
+          </p>
+        </section>
+
+        <section data-catalog-role="kg-link">
+          <h2>KG link</h2>
+          <ul>
+            <li><strong>Domain Knowledge Root</strong> (accepted domain node on main).</li>
+            <li>
+              <strong>NWIS IV no-data sentinel (-999999)</strong> (currently a pending proposal;
+              once accepted it will be the canonical reference for sentinel filtering).
+            </li>
+            <li>
+              <strong>Story map must answer four viewer questions</strong> (currently a pending
+              proposal; this catalog uses it to shape the “At a glance” panel).
+            </li>
+          </ul>
+        </section>
+
+        <section data-catalog-role="reuse">
+          <h2>Reuse</h2>
+          <p>
+            Reuse ideas: a lightweight “what’s happening now?” map for rivers, a teaching
+            example for time-series parsing, and a template to scale from one site to many
+            without changing the data model.
+          </p>
+          <div style="margin-top: 10px">
+            <h2 style="margin-top: 0">Sites</h2>
+            <p style="color: var(--muted)">Click a site to pan the map and open its popup.</p>
+            <ul id="site-list"></ul>
+            <p id="load-error" style="margin-top: 10px; color: #ffb4b4"></p>
+          </div>
+        </section>
+      </aside>
+
+      <main class="main">
+        <section data-catalog-role="data-view" style="height: 100%">
+          <div id="map" aria-label="Map"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      // Load vendored NWIS snapshot (requires http(s) due to browser fetch rules).
+      // If running from file:// and fetch fails, use: python -m http.server 8766 (repo root).
+      document.addEventListener("DOMContentLoaded", () => {
+        const DATA_URL = "../../data/snapshots/d3-usgs-nwis-fl-stations-24h.json";
+
+        const siteCountEl = document.getElementById("site-count");
+        const glanceSitesEl = document.getElementById("glance-sites");
+        const siteListEl = document.getElementById("site-list");
+        const loadErrEl = document.getElementById("load-error");
+
+        const map = L.map("map", { zoomControl: true }).setView([27.8, -81.7], 6);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(map);
+
+        const markers = [];
+
+        function el(tag, attrs = {}, text = "") {
+          const node = document.createElement(tag);
+          for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+          if (text) node.textContent = text;
+          return node;
+        }
+
+        function safeNum(x) {
+          const n = typeof x === "number" ? x : Number.parseFloat(String(x));
+          return Number.isFinite(n) ? n : null;
+        }
+
+        function findLatestValidObservation(obsArray, noDataValue) {
+          const ndv = safeNum(noDataValue);
+          for (let i = obsArray.length - 1; i >= 0; i--) {
+            const o = obsArray[i];
+            const v = safeNum(o?.value);
+            if (v === null) continue;
+            if (ndv !== null && v === ndv) continue;
+            return { value: v, dateTime: o?.dateTime ?? null, qualifiers: o?.qualifiers ?? [] };
+          }
+          return null;
+        }
+
+        async function load() {
+          try {
+            const res = await fetch(DATA_URL, { cache: "no-store" });
+            if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+            const raw = await res.json();
+
+            const series = raw?.value?.timeSeries ?? [];
+            const sites = series
+              .map((ts) => {
+                const source = ts?.sourceInfo ?? {};
+                const variable = ts?.variable ?? {};
+                const siteId = source?.siteCode?.[0]?.value ?? null;
+                const siteName = source?.siteName ?? null;
+                const lat = safeNum(source?.geoLocation?.geogLocation?.latitude);
+                const lon = safeNum(source?.geoLocation?.geogLocation?.longitude);
+                const parameterCode = variable?.variableCode?.[0]?.value ?? null;
+                const unit = variable?.unit?.unitCode ?? null;
+                const noDataValue = variable?.noDataValue ?? null;
+
+                const obs = ts?.values?.[0]?.value ?? [];
+                const latest = findLatestValidObservation(obs, noDataValue);
+
+                return {
+                  siteId,
+                  siteName,
+                  lat,
+                  lon,
+                  parameterCode,
+                  unit,
+                  noDataValue,
+                  latest
+                };
+              })
+              .filter((s) => s.siteId && s.siteName && s.lat !== null && s.lon !== null);
+
+            siteCountEl.textContent = String(sites.length);
+            glanceSitesEl.textContent = String(sites.length);
+            siteListEl.innerHTML = "";
+
+            const bounds = L.latLngBounds([]);
+
+            for (const s of sites) {
+              const latestStr = s.latest
+                ? `${s.latest.value} ${s.unit ?? ""} @ ${s.latest.dateTime ?? "(no time)"}`
+                : "No non-sentinel observations in window";
+
+              const popupHtml = `
+                <div style="font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;">
+                  <div style="font-weight:700; margin-bottom:4px;">${s.siteName}</div>
+                  <div><strong>Site</strong>: ${s.siteId}</div>
+                  <div><strong>Parameter</strong>: ${s.parameterCode ?? "(unknown)"}</div>
+                  <div><strong>Latest</strong>: ${latestStr}</div>
+                  <div style="margin-top:6px; color:#6b7bb3; font-size:12px;">No-data sentinel: ${String(
+                    s.noDataValue
+                  )}</div>
+                </div>
+              `;
+
+              const marker = L.circleMarker([s.lat, s.lon], {
+                radius: 7,
+                weight: 2,
+                color: "#7aa2ff",
+                fillColor: "#7aa2ff",
+                fillOpacity: 0.25
+              })
+                .addTo(map)
+                .bindPopup(popupHtml);
+
+              markers.push(marker);
+              bounds.extend([s.lat, s.lon]);
+
+              const li = el("li");
+              const btn = el(
+                "button",
+                {
+                  type: "button",
+                  style:
+                    "margin-top:6px; width:100%; text-align:left; background:transparent; color:var(--text); border:1px solid var(--border); padding:8px; border-radius:8px; cursor:pointer;"
+                },
+                `${s.siteName} (${s.siteId})`
+              );
+              btn.addEventListener("click", () => {
+                map.setView([s.lat, s.lon], Math.max(map.getZoom(), 10));
+                marker.openPopup();
+              });
+              li.appendChild(btn);
+              siteListEl.appendChild(li);
+            }
+
+            if (sites.length > 0) {
+              map.fitBounds(bounds.pad(0.4));
+            }
+          } catch (err) {
+            const msg =
+              "Failed to fetch NWIS snapshot. If you opened this page as file://, browsers block fetch(). " +
+              "Run: python -m http.server 8766 (from repo root) and open http://localhost:8766/starter/streamflow-catalog/";
+            loadErrEl.textContent = `${msg} :: ${String(err)}`;
+          }
+        }
+
+        void load();
+      });
+    </script>
+  </body>
+</html>

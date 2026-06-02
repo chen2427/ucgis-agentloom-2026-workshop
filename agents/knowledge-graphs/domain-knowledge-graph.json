@@ -16,12 +16,70 @@
       },
       "relationships": {
         "parent": null,
+        "children": [
+          "knowledge:domain:quickstart-places-observed-at-iso8601",
+          "knowledge:domain:story-map-must-answer-four-viewer-questions",
+          "knowledge:domain:nwis-iv-no-data-sentinel-minus-999999"
+        ]
+      }
+    },
+    {
+      "id": "knowledge:domain:quickstart-places-observed-at-iso8601",
+      "type": "concept",
+      "data": {
+        "title": "Quickstart places use ISO 8601 observed_at",
+        "description": "Three-feature teaching sample; timestamps are ISO 8601 strings with offset for contrast with D1 epoch ms.",
+        "category": "domain-proposed",
+        "path": "docs/domain/proposed/quickstart-places-observed-at-iso8601.md",
+        "tags": [
+          "domain",
+          "proposed"
+        ]
+      },
+      "relationships": {
+        "parent": "knowledge:domain:root",
+        "children": []
+      }
+    },
+    {
+      "id": "knowledge:domain:story-map-must-answer-four-viewer-questions",
+      "type": "concept",
+      "data": {
+        "title": "Story map must answer four viewer questions",
+        "description": "A story-map catalog needs an at-a-glance panel answering where data is from, what it is, how to reuse it, and what is on screen now; the 8-section storytelling validator is structural and does not ensure these quick answers.",
+        "category": "domain-proposed",
+        "path": "docs/domain/proposed/story-map-must-answer-four-viewer-questions.md",
+        "tags": [
+          "domain",
+          "proposed"
+        ]
+      },
+      "relationships": {
+        "parent": "knowledge:domain:root",
+        "children": []
+      }
+    },
+    {
+      "id": "knowledge:domain:nwis-iv-no-data-sentinel-minus-999999",
+      "type": "concept",
+      "data": {
+        "title": "NWIS IV no-data sentinel (-999999)",
+        "description": "NWIS IV time series declare a no-data sentinel (e.g., -999999) that must be treated as missing so catalogs don’t chart/aggregate it as a real streamflow value.",
+        "category": "domain-proposed",
+        "path": "docs/domain/proposed/nwis-iv-no-data-sentinel-minus-999999.md",
+        "tags": [
+          "domain",
+          "proposed"
+        ]
+      },
+      "relationships": {
+        "parent": "knowledge:domain:root",
         "children": []
       }
     }
   ],
   "metadata": {
-    "last_updated": "2026-05-19",
-    "total_nodes": 1
+    "last_updated": "2026-06-02",
+    "total_nodes": 4
   }
 }
